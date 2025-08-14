@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electricity Bill Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf-autotable.umd.min.js"></script>
+
+    <style>
+        /* --- Basic Setup & Typography --- */
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-color: #343a40;
+            --border-color: #dee2e6;
+            --danger-color: #dc3545;
+            --success-color: #28a745;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 1rem;
+        }
+
+        /* --- Main Container & Layout --- */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 1.5rem;
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+        }
+        
+        h2 {
+            color: var(--text-color);
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            margin-top: 2rem;
+        }
+
+        /* --- Input Fields, Labels & Buttons --- */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .input-field, .select-field {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2);
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: center;
+            text-decoration: none;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+            color: #fff;
+        }
+        .btn-success:hover {
+            background-color: #218838;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: #fff;
+            padding: 0.3rem 0.6rem;
+            font-size: 0.9rem;
+        }
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+        
+        .button-container {
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+
+        /* --- Appliance Row Styling --- */
+        .appliance-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr 0.5fr;
+            gap: 0.75rem;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .appliance-row .input-field {
+            padding: 0.5rem;
+        }
+
+        .appliance-name {
+            font-weight: 500;
+        }
+        
+        .appliance-header {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--secondary-color);
+        }
+        
+        .appliance-row input[type="text"] {
+            font-weight: 500;
+        }
+
+        /* --- Results Section --- */
+        .results-summary {
+            display: flex;
+            justify-content: space-around;
+            background-color: var(--bg-color);
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+            text-align: center;
+        }
+
+        .result-item {
+            flex: 1;
+        }
+
+        .result-item h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.1rem;
+            color: var(--secondary-color);
+        }
+
+        .result-item p {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        #details-breakdown {
+            margin-top: 1rem;
+            padding-left: 1.5rem;
+        }
+        
+        #details-breakdown p {
+            background-color: #e9ecef;
+            padding: 0.75rem;
+            border-radius: 5px;
+            margin-bottom: 0.5rem;
+        }
+
+        /* --- Responsive Design --- */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            .appliance-row {
+                grid-template-columns: 1fr; /* Stack everything on mobile */
+                gap: 0.5rem;
+                padding-bottom: 1.5rem;
+                position: relative;
+            }
+            .appliance-header {
+                display: none; /* Hide headers on mobile */
+            }
+            .appliance-row .input-field {
+                /* Add placeholder text to act as labels on mobile */
+                width: 100%;
+            }
+            .appliance-row .btn-danger {
+                position: absolute;
+                top: 0.75rem;
+                right: 0;
+            }
+            .results-summary {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+            .result-item p {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="container">
+        <h1>💡 Electricity Bill Calculator</h1>
+
+        <section class="settings">
+            <h2>Settings</h2>
+            <div class="form-group">
+                <label for="tariff">Electricity Tariff (₹ per Unit/kWh)</label>
+                <input type="number" id="tariff" class="input-field" value="8" step="0.1" min="0">
+            </div>
+            <div class="form-group">
+                <label for="days">Billing Cycle (Days)</label>
+                <input type="number" id="days" class="input-field" value="30" min="1">
+            </div>
+        </section>
+
+        <section class="appliances">
+            <h2>Appliances</h2>
+            <div class="appliance-header">
+                <div class="appliance-row">
+                    <span>Appliance</span>
+                    <span>Quantity</span>
+                    <span>Hours/Day</span>
+                    <span>Wattage (W)</span>
+                    <span>Action</span>
+                </div>
+            </div>
+            <div id="appliance-list">
+                </div>
+            <div class="button-container">
+                <button id="add-appliance" class="btn btn-primary">➕ Add Custom Appliance</button>
+            </div>
+        </section>
+        
+        <section class="results">
+            <h2>Your Estimated Bill</h2>
+            <div class="results-summary">
+                <div class="result-item">
+                    <h3>Total Units (kWh)</h3>
+                    <p id="total-units">0.00</p>
+                </div>
+                <div class="result-item">
+                    <h3>Total Bill</h3>
+                    <p id="total-bill">₹ 0.00</p>
+                </div>
+            </div>
+            
+            <h2>Consumption Breakdown</h2>
+            <div id="details-breakdown">
+                <p>Enter usage details above to see the breakdown.</p>
+            </div>
+            <div class="button-container">
+                <button id="download-pdf" class="btn btn-success">📄 Download Report (PDF)</button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- INITIAL DATA ---
+            const defaultAppliances = [
+                { name: 'LED Bulb', wattage: 9 },
+                { name: 'Tube Light', wattage: 20 },
+                { name: 'Ceiling Fan', wattage: 75 },
+                { name: 'TV (LED)', wattage: 100 },
+                { name: 'Refrigerator', wattage: 200 },
+                { name: 'Washing Machine', wattage: 500 },
+                { name: 'Mixer/Grinder', wattage: 750 },
+                { name: 'Microwave Oven', wattage: 1000 },
+                { name: 'Iron', wattage: 1000 },
+                { name: 'Electric Kettle', wattage: 1500 },
+                { name: 'Air Conditioner (1 Ton)', wattage: 1500 },
+                { name: 'Air Conditioner (1.5 Ton)', wattage: 2000 },
+                { name: 'Water Heater/Geyser', wattage: 2000 },
+                { name: 'Desktop Computer', wattage: 300 },
+                { name: 'Laptop', wattage: 65 },
+                { name: 'Inverter (charging)', wattage: 500 },
+                { name: 'Water Pump', wattage: 750 }
+            ];
+
+            // --- DOM ELEMENTS ---
+            const applianceList = document.getElementById('appliance-list');
+            const addApplianceBtn = document.getElementById('add-appliance');
+            const downloadPdfBtn = document.getElementById('download-pdf');
+            const generalInputs = document.querySelectorAll('#tariff, #days');
+
+            // --- FUNCTIONS ---
+
+            /**
+             * Creates and appends an appliance row to the list.
+             * @param {object} appliance - The appliance object { name, wattage } or null for a custom row.
+             */
+            const createApplianceRow = (appliance = null) => {
+                const row = document.createElement('div');
+                row.className = 'appliance-row';
+
+                const isCustom = appliance === null;
+                const applianceName = isCustom ? '' : appliance.name;
+                const applianceWattage = isCustom ? '' : appliance.wattage;
+
+                row.innerHTML = `
+                    ${isCustom ? 
+                        `<input type="text" class="input-field appliance-name-input" placeholder="Appliance Name">` : 
+                        `<span class="appliance-name">${applianceName}</span>`
+                    }
+                    <input type="number" class="input-field quantity" placeholder="Qty" min="0" value="1">
+                    <input type="number" class="input-field hours" placeholder="Hours" min="0" max="24" step="0.5">
+                    <input type="number" class="input-field wattage" placeholder="Watts" min="0" value="${applianceWattage}">
+                    <button class="btn btn-danger remove-btn">✕</button>
+                `;
+                applianceList.appendChild(row);
+            };
+
+            /**
+             * Main calculation function. Reads all values and updates the UI.
+             */
+            const calculateAndDisplayResults = () => {
+                const tariff = parseFloat(document.getElementById('tariff').value) || 0;
+                const days = parseInt(document.getElementById('days').value) || 30;
+                
+                let totalUnits = 0;
+                let detailsHtml = '';
+
+                const applianceRows = applianceList.querySelectorAll('.appliance-row');
+
+                applianceRows.forEach(row => {
+                    const quantity = parseInt(row.querySelector('.quantity').value) || 0;
+                    const hours = parseFloat(row.querySelector('.hours').value) || 0;
+                    const wattage = parseFloat(row.querySelector('.wattage').value) || 0;
+
+                    if (quantity > 0 && hours > 0 && wattage > 0) {
+                        const units = (wattage * quantity * hours * days) / 1000;
+                        const cost = units * tariff;
+                        totalUnits += units;
+
+                        let nameElem = row.querySelector('.appliance-name');
+                        const name = nameElem ? nameElem.textContent : row.querySelector('.appliance-name-input').value || 'Custom Appliance';
+                        
+                        detailsHtml += `<p><strong>${name} (x${quantity})</strong> used for ${hours} hrs/day consumed <strong>${units.toFixed(2)} units</strong>, costing <strong>₹${cost.toFixed(2)}</strong>.</p>`;
+                    }
+                });
+                
+                const totalBill = totalUnits * tariff;
+
+                document.getElementById('total-units').textContent = totalUnits.toFixed(2);
+                document.getElementById('total-bill').textContent = `₹ ${totalBill.toFixed(2)}`;
+                
+                const detailsContainer = document.getElementById('details-breakdown');
+                detailsContainer.innerHTML = detailsHtml || '<p>No usage data entered. Fill in the fields above.</p>';
+            };
+
+            /**
+             * Generates and downloads a PDF report of the bill.
+             */
+            const generatePDF = () => {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                const tariff = document.getElementById('tariff').value;
+                const days = document.getElementById('days').value;
+                const totalUnits = document.getElementById('total-units').textContent;
+                const totalBill = document.getElementById('total-bill').textContent;
+
+                // --- PDF Content ---
+                doc.setFontSize(20);
+                doc.text("Electricity Bill Estimate", 105, 20, { align: 'center' });
+                
+                doc.setFontSize(12);
+                doc.text(`Tariff: ₹${tariff} / unit`, 14, 35);
+                doc.text(`Billing Cycle: ${days} days`, 14, 42);
+
+                doc.setLineWidth(0.5);
+                doc.line(14, 48, 196, 48);
+                
+                doc.setFontSize(16);
+                doc.setFont(undefined, 'bold');
+                doc.text(`Total Consumption: ${totalUnits} kWh`, 14, 60);
+                doc.text(`Estimated Bill: ${totalBill}`, 14, 68);
+                doc.setFont(undefined, 'normal');
+                
+                doc.setLineWidth(0.5);
+                doc.line(14, 74, 196, 74);
+                
+                doc.setFontSize(14);
+                doc.text("Consumption Breakdown:", 14, 85);
+                
+                const tableColumn = ["Appliance", "Qty", "Hours/Day", "Wattage", "Units (kWh)", "Cost (₹)"];
+                const tableRows = [];
+
+                applianceList.querySelectorAll('.appliance-row').forEach(row => {
+                    const quantity = parseInt(row.querySelector('.quantity').value) || 0;
+                    const hours = parseFloat(row.querySelector('.hours').value) || 0;
+                    const wattage = parseFloat(row.querySelector('.wattage').value) || 0;
+
+                    if (quantity > 0 && hours > 0 && wattage > 0) {
+                        const units = (wattage * quantity * hours * days) / 1000;
+                        const cost = units * (parseFloat(tariff) || 0);
+                        const nameElem = row.querySelector('.appliance-name');
+                        const name = nameElem ? nameElem.textContent : row.querySelector('.appliance-name-input').value || 'Custom';
+                        
+                        const applianceData = [name, quantity, hours, `${wattage} W`, units.toFixed(2), cost.toFixed(2)];
+                        tableRows.push(applianceData);
+                    }
+                });
+
+                doc.autoTable({
+                    head: [tableColumn],
+                    body: tableRows,
+                    startY: 90,
+                    theme: 'striped',
+                    headStyles: { fillColor: [0, 123, 255] }
+                });
+
+                doc.save(`Electricity-Report-${new Date().toISOString().slice(0,10)}.pdf`);
+            };
+
+
+            // --- EVENT LISTENERS ---
+
+            // Listener for adding a new custom appliance
+            addApplianceBtn.addEventListener('click', () => {
+                createApplianceRow(null);
+            });
+            
+            // Listener for removing an appliance or changing any input value
+            applianceList.addEventListener('click', (e) => {
+                if (e.target.classList.contains('remove-btn')) {
+                    e.target.closest('.appliance-row').remove();
+                    calculateAndDisplayResults();
+                }
+            });
+
+            // Use event delegation for performance
+            applianceList.addEventListener('input', calculateAndDisplayResults);
+            
+            // Listen to changes in tariff and days
+            generalInputs.forEach(input => input.addEventListener('input', calculateAndDisplayResults));
+
+            // Listener for PDF download
+            downloadPdfBtn.addEventListener('click', generatePDF);
+
+
+            // --- INITIALIZATION ---
+            defaultAppliances.forEach(appliance => createApplianceRow(appliance));
+            calculateAndDisplayResults();
+        });
+    </script>
+</body>
+</html>
